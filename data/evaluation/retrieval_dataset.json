@@ -1,0 +1,157 @@
+{
+  "name": "sample-loan-policy-retrieval",
+  "version": "2.0",
+  "samples": [
+    {
+      "query": "What is the minimum monthly income for a salaried loan applicant?",
+      "relevance": {
+        "8f9903f8a1fe6f9072686c64cc0cf3f8335ad9c6b950f6176056c4a86c521660": 3
+      }
+    },
+    {
+      "query": "How much annual income must a self-employed applicant demonstrate?",
+      "relevance": {
+        "8f9903f8a1fe6f9072686c64cc0cf3f8335ad9c6b950f6176056c4a86c521660": 3,
+        "71c6e79467bc0c78da398dc5a23b6e00bfd314a318cd33a8075dcba77ed75eaf": 2
+      }
+    },
+    {
+      "query": "What is the permitted age range for personal loan applicants?",
+      "relevance": {
+        "8f9903f8a1fe6f9072686c64cc0cf3f8335ad9c6b950f6176056c4a86c521660": 3
+      }
+    },
+    {
+      "query": "What credit score is required for a personal loan?",
+      "relevance": {
+        "8f9903f8a1fe6f9072686c64cc0cf3f8335ad9c6b950f6176056c4a86c521660": 3,
+        "d7c34e4b740db22b2ab04e68a4aa565eabd6ddcd1bf95104d1f99c960243b22c": 2
+      }
+    },
+    {
+      "query": "How are applicants with a credit score below 650 classified?",
+      "relevance": {
+        "d7c34e4b740db22b2ab04e68a4aa565eabd6ddcd1bf95104d1f99c960243b22c": 3
+      }
+    },
+    {
+      "query": "When does an application require manual underwriting review?",
+      "relevance": {
+        "8f9903f8a1fe6f9072686c64cc0cf3f8335ad9c6b950f6176056c4a86c521660": 2,
+        "d7c34e4b740db22b2ab04e68a4aa565eabd6ddcd1bf95104d1f99c960243b22c": 3
+      }
+    },
+    {
+      "query": "What percentage of monthly net income should debt obligations generally stay below?",
+      "relevance": {
+        "d7c34e4b740db22b2ab04e68a4aa565eabd6ddcd1bf95104d1f99c960243b22c": 3
+      }
+    },
+    {
+      "query": "What additional checks are required for applicants with recent loan defaults?",
+      "relevance": {
+        "d7c34e4b740db22b2ab04e68a4aa565eabd6ddcd1bf95104d1f99c960243b22c": 3
+      }
+    },
+    {
+      "query": "What is the annual interest rate range for personal loans?",
+      "relevance": {
+        "e43c5632568339916f8e347acab1318164eab4a0dee119121a40899081e48d67": 3,
+        "8f9903f8a1fe6f9072686c64cc0cf3f8335ad9c6b950f6176056c4a86c521660": 2
+      }
+    },
+    {
+      "query": "What is the standard starting interest rate?",
+      "relevance": {
+        "e43c5632568339916f8e347acab1318164eab4a0dee119121a40899081e48d67": 3
+      }
+    },
+    {
+      "query": "Which applicants may qualify for preferential interest rate pricing?",
+      "relevance": {
+        "e43c5632568339916f8e347acab1318164eab4a0dee119121a40899081e48d67": 3
+      }
+    },
+    {
+      "query": "What repayment tenure is available for personal loans?",
+      "relevance": {
+        "ea6efd5def3a393d8d77e426d34081ad4e69d2a346337301bfdd05ac041c9dea": 3,
+        "8f9903f8a1fe6f9072686c64cc0cf3f8335ad9c6b950f6176056c4a86c521660": 2
+      }
+    },
+    {
+      "query": "Which payment methods can borrowers use to repay their loans?",
+      "relevance": {
+        "ea6efd5def3a393d8d77e426d34081ad4e69d2a346337301bfdd05ac041c9dea": 3
+      }
+    },
+    {
+      "query": "What happens when a borrower misses an installment?",
+      "relevance": {
+        "ea6efd5def3a393d8d77e426d34081ad4e69d2a346337301bfdd05ac041c9dea": 3
+      }
+    },
+    {
+      "query": "What rules must collection employees follow when contacting borrowers?",
+      "relevance": {
+        "1c3a749550522b70fd15dc1eab15bee3a16acd3b2f82e0dd615bcae1696876d1": 3
+      }
+    },
+    {
+      "query": "What information must be recorded after a borrower interaction?",
+      "relevance": {
+        "1c3a749550522b70fd15dc1eab15bee3a16acd3b2f82e0dd615bcae1696876d1": 3
+      }
+    },
+    {
+      "query": "What documents must salaried applicants provide?",
+      "relevance": {
+        "71c6e79467bc0c78da398dc5a23b6e00bfd314a318cd33a8075dcba77ed75eaf": 3,
+        "c334c8780307676d937dc8262f3858835e94642574bfc671b9a69a8d3b4af22d": 2
+      }
+    },
+    {
+      "query": "What financial documents are required from self-employed applicants?",
+      "relevance": {
+        "71c6e79467bc0c78da398dc5a23b6e00bfd314a318cd33a8075dcba77ed75eaf": 3,
+        "c334c8780307676d937dc8262f3858835e94642574bfc671b9a69a8d3b4af22d": 2
+      }
+    },
+    {
+      "query": "What happens when an application has missing documents?",
+      "relevance": {
+        "71c6e79467bc0c78da398dc5a23b6e00bfd314a318cd33a8075dcba77ed75eaf": 3
+      }
+    },
+    {
+      "query": "Who can approve applications that fall outside standard eligibility criteria?",
+      "relevance": {
+        "5fc6f489e914c00494f6f2e68126645352e956cf3447b8ba55365fa3b6888519": 3
+      }
+    },
+    {
+      "query": "Can an employee approve their own loan application?",
+      "relevance": {
+        "5fc6f489e914c00494f6f2e68126645352e956cf3447b8ba55365fa3b6888519": 3
+      }
+    },
+    {
+      "query": "What conditions must be satisfied before loan disbursement?",
+      "relevance": {
+        "5fc6f489e914c00494f6f2e68126645352e956cf3447b8ba55365fa3b6888519": 3
+      }
+    },
+    {
+      "query": "How quickly should customers receive an initial response to routine complaints?",
+      "relevance": {
+        "5c986e4b00d3079b3c74793868130a0214d9f73e07724a594a97bdea634b98e0": 3
+      }
+    },
+    {
+      "query": "How should complaints involving suspected fraud or data exposure be handled?",
+      "relevance": {
+        "5c986e4b00d3079b3c74793868130a0214d9f73e07724a594a97bdea634b98e0": 3
+      }
+    }
+  ]
+}

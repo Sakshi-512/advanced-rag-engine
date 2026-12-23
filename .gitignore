@@ -1,0 +1,38 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+.venv/
+venv/
+
+# Python-generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+wheels/
+
+# Test and quality tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# RAG data and vector database
+data/chroma/
+data/raw/
+data/processed/
+chroma_data/
+
+# IDE and operating system files
+.DS_Store
+.idea/
+.vscode/
+
+data/evaluation/chunks.jsonl

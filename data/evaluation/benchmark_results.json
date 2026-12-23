@@ -1,0 +1,58 @@
+{
+  "dense": {
+    "dataset_name": "sample-loan-policy-retrieval",
+    "dataset_version": "2.0",
+    "query_count": 24,
+    "recall_at_k": {
+      "5": 0.9791666666666666,
+      "10": 1.0
+    },
+    "mean_reciprocal_rank": 0.9180555555555556,
+    "ndcg_at_k": {
+      "5": 0.9189514696679516,
+      "10": 0.9236369137333741
+    }
+  },
+  "bm25": {
+    "dataset_name": "sample-loan-policy-retrieval",
+    "dataset_version": "2.0",
+    "query_count": 24,
+    "recall_at_k": {
+      "5": 1.0,
+      "10": 1.0
+    },
+    "mean_reciprocal_rank": 1.0,
+    "ndcg_at_k": {
+      "5": 0.9894021837954378,
+      "10": 0.9894021837954378
+    }
+  },
+  "hybrid": {
+    "dataset_name": "sample-loan-policy-retrieval",
+    "dataset_version": "2.0",
+    "query_count": 24,
+    "recall_at_k": {
+      "5": 1.0,
+      "10": 1.0
+    },
+    "mean_reciprocal_rank": 0.9513888888888888,
+    "ndcg_at_k": {
+      "5": 0.9485725791790167,
+      "10": 0.9485725791790167
+    }
+  },
+  "reranked": {
+    "dataset_name": "sample-loan-policy-retrieval",
+    "dataset_version": "2.0",
+    "query_count": 24,
+    "recall_at_k": {
+      "5": 1.0,
+      "10": 1.0
+    },
+    "mean_reciprocal_rank": 1.0,
+    "ndcg_at_k": {
+      "5": 0.9824851518120274,
+      "10": 0.9824851518120274
+    }
+  }
+}

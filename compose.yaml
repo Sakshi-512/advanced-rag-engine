@@ -1,0 +1,43 @@
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: advanced-rag-api
+
+    ports:
+      - "8000:8000"
+
+    env_file:
+      - .env
+
+    environment:
+      RAG_ENVIRONMENT: production
+      RAG_LOG_LEVEL: INFO
+      RAG_CHROMA_PERSIST_DIRECTORY: /app/data/chroma
+      HF_HOME: /home/app/.cache/huggingface
+
+    volumes:
+      - chroma_data:/app/data/chroma
+      - huggingface_cache:/home/app/.cache/huggingface
+      - ./data/documents:/app/data/documents:ro
+
+    init: true
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+volumes:
+  chroma_data:
+  huggingface_cache:
