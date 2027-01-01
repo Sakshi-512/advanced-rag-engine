@@ -1,4 +1,5 @@
 import re
+from threading import Lock
 
 from rank_bm25 import BM25Okapi
 
@@ -15,6 +16,8 @@ class BM25Retriever:
         self._tokenized_chunks: list[list[str]] = []
         self._index: BM25Okapi | None = None
         self._initialized = False
+        # Keeps a search from seeing a half-replaced index.
+        self._lock = Lock()
 
     @staticmethod
     def _tokenize(text: str) -> list[str]:
@@ -33,17 +36,19 @@ class BM25Retriever:
 
         index = BM25Okapi(tokenized_corpus)
 
-        self._chunks = list(chunks)
-        self._tokenized_chunks = tokenized_corpus
-        self._index = index
-        self._initialized = True
+        with self._lock:
+            self._chunks = list(chunks)
+            self._tokenized_chunks = tokenized_corpus
+            self._index = index
+            self._initialized = True
 
     def clear_index(self) -> None:
         """Clear the index when the document collection is empty."""
-        self._chunks = []
-        self._tokenized_chunks = []
-        self._index = None
-        self._initialized = True
+        with self._lock:
+            self._chunks = []
+            self._tokenized_chunks = []
+            self._index = None
+            self._initialized = True
 
     def search(
         self,
@@ -54,10 +59,16 @@ class BM25Retriever:
         if not query.strip():
             raise ValueError("query cannot be empty or whitespace-only")
 
-        if not self._initialized:
+        with self._lock:
+            initialized = self._initialized
+            index = self._index
+            chunks = self._chunks
+            tokenized_chunks = self._tokenized_chunks
+
+        if not initialized:
             raise RuntimeError("BM25 index has not been built")
 
-        if self._index is None:
+        if index is None:
             return []
 
         if top_k is None:
@@ -71,25 +82,25 @@ class BM25Retriever:
         if not query_tokens:
             return []
 
-        scores = self._index.get_scores(query_tokens)
+        scores = index.get_scores(query_tokens)
         query_token_set = set(query_tokens)
 
         matching_indices = [
-            index
-            for index, tokens in enumerate(self._tokenized_chunks)
+            position
+            for position, tokens in enumerate(tokenized_chunks)
             if query_token_set.intersection(tokens)
         ]
 
         ranked_indices = sorted(
             matching_indices,
-            key=lambda index: scores[index],
+            key=lambda position: scores[position],
             reverse=True,
         )
 
         return [
             BM25Result(
-                chunk=self._chunks[index],
-                score=float(scores[index]),
+                chunk=chunks[position],
+                score=float(scores[position]),
             )
-            for index in ranked_indices[:top_k]
+            for position in ranked_indices[:top_k]
         ]

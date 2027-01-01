@@ -210,3 +210,71 @@ async def test_evaluate_accepts_empty_claim_list(dependencies):
     assert result.claims == []
     assert result.overall_verdict == "INSUFFICIENT"
     assert result.is_grounded is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("template", ["```json\n{}\n```", "```\n{}\n```", "\n ```JSON\n{}\n``` \n"])
+async def test_evaluate_accepts_fenced_json(dependencies, template):
+    payload = dependencies["provider"].generate.return_value
+    dependencies["provider"].generate.return_value = template.replace("{}", payload)
+
+    result = await dependencies["evaluator"].evaluate(
+        "Age?", "21-60 [S1]", [dependencies["result"]]
+    )
+
+    assert result.is_grounded is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source_id", ["S1", "s1", " [S1] ", "[ s1 ]"])
+async def test_evaluate_normalizes_source_ids(dependencies, source_id):
+    payload = dependencies["provider"].generate.return_value
+    dependencies["provider"].generate.return_value = payload.replace("[S1]", source_id)
+
+    result = await dependencies["evaluator"].evaluate(
+        "Age?", "21-60 [S1]", [dependencies["result"]]
+    )
+
+    assert result.claims[0].evidence_source_ids == ["[S1]"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source_id", ["S9", "[S1", "S1]", "Source 1", "S1, S2", "1"])
+async def test_evaluate_still_rejects_unrecognized_source_ids(dependencies, source_id):
+    payload = dependencies["provider"].generate.return_value
+    dependencies["provider"].generate.return_value = payload.replace("[S1]", source_id)
+
+    with pytest.raises(RuntimeError, match="unknown evidence IDs"):
+        await dependencies["evaluator"].evaluate("Age?", "21-60 [S1]", [dependencies["result"]])
+
+
+@pytest.mark.asyncio
+async def test_evaluate_rejects_ids_that_are_duplicates_once_normalized(dependencies):
+    payload = dependencies["provider"].generate.return_value
+    dependencies["provider"].generate.return_value = payload.replace('"[S1]"', '"S1", "[S1]"')
+
+    with pytest.raises(RuntimeError, match="duplicate evidence IDs"):
+        await dependencies["evaluator"].evaluate("Age?", "21-60 [S1]", [dependencies["result"]])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("group", ["[S1, S2]", "[S1,S2]", "[ s1 , s2 ]"])
+async def test_evaluate_expands_grouped_source_ids(dependencies, group):
+    payload = dependencies["provider"].generate.return_value
+    dependencies["provider"].generate.return_value = payload.replace("[S1]", group)
+
+    result = await dependencies["evaluator"].evaluate(
+        "Age?", "21-60 [S1, S2]", [dependencies["result"]] * 2
+    )
+
+    assert result.claims[0].evidence_source_ids == ["[S1]", "[S2]"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("group", ["[S1, S999]", "[S1, ]", "[S1, page 2]", "[S1, S2"])
+async def test_evaluate_rejects_groups_with_unknown_source_ids(dependencies, group):
+    payload = dependencies["provider"].generate.return_value
+    dependencies["provider"].generate.return_value = payload.replace("[S1]", group)
+
+    with pytest.raises(RuntimeError, match="unknown evidence IDs"):
+        await dependencies["evaluator"].evaluate("Age?", "21-60 [S1]", [dependencies["result"]] * 2)

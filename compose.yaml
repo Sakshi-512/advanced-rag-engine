@@ -32,11 +32,12 @@ services:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 120s
+      # First start downloads the models, which can take several minutes.
+      start_period: 300s
 
 volumes:
   chroma_data:

@@ -8,14 +8,14 @@ dependencies = [
     "anthropic>=2.23.0",
     "chromadb>=1.5.9",
     "fastapi[standard]>=0.165.0",
+    "filelock>=4.3.2",
     "pydantic-settings>=2.16.3",
     "pypdf>=7.2.0",
-    "python-multipart>=0.0.34",
     "rank-bm25>=0.2.2",
     "sentence-transformers>=6.3.0",
+    # Listed directly so that Linux installs, including Docker, use the CPU-only build.
+    "torch>=2.15.0",
     "structlog>=26.1.0",
-    "tenacity>=9.2.1",
-    "tiktoken>=0.14.0",
     "transformers>=5.24.1",
 ]
 
@@ -36,6 +36,17 @@ dev = [
 [tool.uv.build-backend]
 module-name = "rag_engine"
 
+# The service runs models on the CPU. PyPI's Linux torch wheels pull in several
+# gigabytes of CUDA libraries, so Linux uses PyTorch's CPU-only index instead.
+# macOS and Windows wheels on PyPI are already CPU builds.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 
 [tool.ruff]
 line-length = 100
@@ -53,7 +64,7 @@ indent-style = "space"
 python_version = "3.12"
 strict = true
 mypy_path = "src"
-files = ["src/rag_engine"]
+files = ["src/rag_engine", "scripts"]
 
 [[tool.mypy.overrides]]
 module = ["rank_bm25"]

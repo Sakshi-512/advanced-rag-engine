@@ -3,12 +3,16 @@ import json
 from pathlib import Path
 
 from rag_engine.core.config import get_settings
-from rag_engine.evaluation.benchmark import evaluate_retrieval_strategies
+from rag_engine.evaluation.benchmark import (
+    RetrievalFunction,
+    evaluate_abstention,
+    evaluate_retrieval_strategies,
+)
 from rag_engine.reranking.service import RerankingService
 from rag_engine.retrieval.bm25 import BM25Retriever
 from rag_engine.retrieval.hybrid import HybridRetriever
 from rag_engine.retrieval.pipeline import RetrievalPipeline
-from rag_engine.schemas.evaluation import EvaluationDataset
+from rag_engine.schemas.evaluation import AbstentionDataset, EvaluationDataset
 from rag_engine.vectorstore.store import VectorStore
 
 
@@ -26,6 +30,12 @@ def main() -> None:
         "--output",
         type=Path,
         default=Path("data/evaluation/benchmark_results.json"),
+    )
+    parser.add_argument(
+        "--abstention-dataset",
+        type=Path,
+        default=Path("data/evaluation/abstention_dataset.json"),
+        help="Questions the documents cannot answer, used to check the relevance cutoff.",
     )
     parser.add_argument(
         "--ks",
@@ -59,12 +69,15 @@ def main() -> None:
 
     reranking_service = RerankingService()
 
+    # The cutoff is left off here, so the reranker is measured on its own and the
+    # abstention check below can report scores on both sides of the cutoff.
     retrieval_pipeline = RetrievalPipeline(
         hybrid_retriever=hybrid_retriever,
         reranking_service=reranking_service,
+        min_score=None,
     )
 
-    retrievers = {
+    retrievers: dict[str, RetrievalFunction] = {
         "dense": lambda query: vector_store.search(
             query=query,
             top_k=settings.retrieval_top_k,
@@ -91,6 +104,22 @@ def main() -> None:
 
     report = {name: result.model_dump(mode="json") for name, result in results.items()}
 
+    abstention = None
+
+    if args.abstention_dataset.is_file():
+        abstention_dataset = AbstentionDataset.model_validate_json(
+            args.abstention_dataset.read_text(encoding="utf-8")
+        )
+        abstention = evaluate_abstention(
+            unfiltered_retriever=lambda query: retrieval_pipeline.search(
+                query=query, top_k=settings.rerank_top_k
+            ),
+            dataset=dataset,
+            off_topic_queries=abstention_dataset.off_topic,
+            min_score=settings.rerank_min_score,
+        )
+        report["abstention"] = abstention.model_dump(mode="json")
+
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
         json.dumps(report, indent=2),
@@ -108,6 +137,14 @@ def main() -> None:
         for k in args.ks:
             print(f"  Recall@{k}: {result.recall_at_k[k]:.4f}")
             print(f"  nDCG@{k}:    {result.ndcg_at_k[k]:.4f}")
+
+    if abstention is not None:
+        print(f"\nRELEVANCE CUTOFF (RAG_RERANK_MIN_SCORE={abstention.min_score})")
+        print(f"  Answerable queries with evidence: {abstention.answerable_with_evidence_rate:.4f}")
+        print(f"  Relevant chunks kept:             {abstention.relevant_chunks_kept_rate:.4f}")
+        print(f"  Off-topic queries rejected:       {abstention.off_topic_rejected_rate:.4f}")
+        print(f"  Lowest relevant chunk score:      {abstention.lowest_relevant_score}")
+        print(f"  Highest off-topic score:          {abstention.highest_off_topic_score}")
 
     print(f"\nFull report saved to: {args.output}")
 

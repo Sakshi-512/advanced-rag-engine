@@ -239,3 +239,62 @@ async def test_generate_propagates_grounding_evaluator_errors(dependencies):
 
     dependencies["citation_validator"].validate.assert_called_once()
     dependencies["grounding_evaluator"].evaluate.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "status_line",
+    [
+        "**STATUS: ANSWERABLE**",
+        "**STATUS:** ANSWERABLE",
+        "STATUS: ANSWERABLE.",
+        "Status: Answerable",
+        "  status :  answerable  ",
+        "\n\nSTATUS: ANSWERABLE",
+        "`STATUS: ANSWERABLE`",
+        "## STATUS: ANSWERABLE",
+        "STATUS: ANSWERABLE\r",
+    ],
+)
+async def test_generate_accepts_harmless_status_formatting(dependencies, status_line):
+    dependencies["llm_provider"].generate.return_value = f"{status_line}\n**RAG** helps [S1]."
+
+    result = await dependencies["pipeline"].generate("What is RAG?")
+
+    assert result.abstained is False
+    assert result.answer == "**RAG** helps [S1]."
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("response", ["STATUS: ABSTAIN", "**Status: Abstain.**\n  \n"])
+async def test_generate_accepts_abstention_without_explanation(dependencies, response):
+    dependencies["llm_provider"].generate.return_value = response
+
+    result = await dependencies["pipeline"].generate("What is RAG?")
+
+    assert result.abstained is True
+    assert result.answer == GenerationPipeline.ABSTENTION_MESSAGE
+    dependencies["grounding_evaluator"].evaluate.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "response",
+    [
+        "STATUS: ANSWERABLE or ABSTAIN\nAn answer.",
+        "STATUS: NOT ANSWERABLE\nAn answer.",
+        "STATUS: UNANSWERABLE\nAn answer.",
+        "STATUS:\nAn answer.",
+        "ANSWERABLE\nAn answer.",
+        "The STATUS: ANSWERABLE\nAn answer.",
+        "STATUS: ANSWERABLE\nSTATUS: ABSTAIN\nAn answer.",
+        "STATUS: ABSTAIN\nNot enough evidence.\n**Status: Answerable**\nAn answer.",
+        "**STATUS: ANSWERABLE**\n  ",
+        "",
+    ],
+)
+async def test_generate_rejects_ambiguous_responses(dependencies, response):
+    dependencies["llm_provider"].generate.return_value = response
+
+    with pytest.raises(RuntimeError):
+        await dependencies["pipeline"].generate("What is RAG?")

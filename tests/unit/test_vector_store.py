@@ -469,3 +469,16 @@ def test_delete_source_returns_zero_for_unknown_source(
     vector_store: VectorStore,
 ) -> None:
     assert vector_store.delete_source("missing.md") == 0
+
+
+def test_search_still_rejects_a_stored_chunk_without_content(
+    populated_vector_store: VectorStore,
+) -> None:
+    populated_vector_store.collection.add(
+        ids=["f" * 64],
+        embeddings=[[0.6, 0.8]],
+        metadatas=[{"source": "loan_policy.pdf"}],
+    )
+
+    with pytest.raises(RuntimeError, match="incomplete chunk data"):
+        populated_vector_store.search("repayment")

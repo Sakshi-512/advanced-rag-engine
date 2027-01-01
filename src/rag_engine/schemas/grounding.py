@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 GroundingVerdict = Literal[
     "SUPPORTED",
@@ -27,6 +27,7 @@ class GroundingEvaluationResult(BaseModel):
 
     claims: list[ClaimEvaluation]
 
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def overall_verdict(self) -> GroundingVerdict:
         """Aggregate individual claim verdicts into one overall verdict."""
@@ -43,6 +44,7 @@ class GroundingEvaluationResult(BaseModel):
 
         return "SUPPORTED"
 
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def is_grounded(self) -> bool:
         """Return whether every evaluated claim is supported."""

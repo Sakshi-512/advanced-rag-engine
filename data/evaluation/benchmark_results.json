@@ -54,5 +54,15 @@
       "5": 0.9824851518120274,
       "10": 0.9824851518120274
     }
+  },
+  "abstention": {
+    "min_score": -6.0,
+    "answerable_query_count": 24,
+    "answerable_with_evidence_rate": 1.0,
+    "relevant_chunks_kept_rate": 1.0,
+    "off_topic_query_count": 20,
+    "off_topic_rejected_rate": 1.0,
+    "lowest_relevant_score": -2.0090816020965576,
+    "highest_off_topic_score": -9.728238105773926
   }
 }

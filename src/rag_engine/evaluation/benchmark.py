@@ -7,7 +7,11 @@ from rag_engine.evaluation.retrieval import (
     reciprocal_rank,
 )
 from rag_engine.schemas.chunk import Chunk
-from rag_engine.schemas.evaluation import EvaluationDataset, RetrievalBenchmarkResult
+from rag_engine.schemas.evaluation import (
+    AbstentionBenchmarkResult,
+    EvaluationDataset,
+    RetrievalBenchmarkResult,
+)
 
 
 class RetrievalResult(Protocol):
@@ -100,3 +104,72 @@ def evaluate_retrieval_strategies(
         )
         for name, retriever in retrievers.items()
     }
+
+
+class ScoredResult(RetrievalResult, Protocol):
+    """A retrieval result with a relevance score, such as a reranked chunk."""
+
+    score: float
+
+
+ScoredRetrievalFunction = Callable[[str], Sequence[ScoredResult]]
+
+
+def evaluate_abstention(
+    unfiltered_retriever: ScoredRetrievalFunction,
+    dataset: EvaluationDataset,
+    off_topic_queries: Sequence[str],
+    min_score: float | None,
+) -> AbstentionBenchmarkResult:
+    """Measure what a minimum relevance score keeps and rejects.
+
+    unfiltered_retriever must return scored results without applying min_score, so the
+    margins on both sides of the cutoff can be reported.
+    """
+    if not off_topic_queries:
+        raise ValueError("off_topic_queries cannot be empty")
+
+    def kept(score: float) -> bool:
+        return min_score is None or score >= min_score
+
+    answered = 0
+    relevant_total = 0
+    relevant_kept = 0
+    relevant_scores: list[float] = []
+
+    for sample in dataset.samples:
+        scores = {
+            result.chunk.chunk_id: result.score for result in unfiltered_retriever(sample.query)
+        }
+
+        if any(kept(score) for score in scores.values()):
+            answered += 1
+
+        for chunk_id, grade in sample.relevance.items():
+            if grade <= 0:
+                continue
+
+            relevant_total += 1
+
+            # A relevant chunk outside the results was lost before the cutoff applied.
+            if chunk_id in scores:
+                relevant_scores.append(scores[chunk_id])
+                relevant_kept += kept(scores[chunk_id])
+
+    top_off_topic_scores = [
+        max((result.score for result in unfiltered_retriever(query)), default=None)
+        for query in off_topic_queries
+    ]
+    rejected = sum(score is None or not kept(score) for score in top_off_topic_scores)
+    present = [score for score in top_off_topic_scores if score is not None]
+
+    return AbstentionBenchmarkResult(
+        min_score=min_score,
+        answerable_query_count=len(dataset.samples),
+        answerable_with_evidence_rate=answered / len(dataset.samples),
+        relevant_chunks_kept_rate=relevant_kept / relevant_total if relevant_total else 1.0,
+        off_topic_query_count=len(off_topic_queries),
+        off_topic_rejected_rate=rejected / len(off_topic_queries),
+        lowest_relevant_score=min(relevant_scores, default=None),
+        highest_off_topic_score=max(present, default=None),
+    )

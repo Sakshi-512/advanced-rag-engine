@@ -165,3 +165,99 @@ def test_rejects_empty_answers(
 ) -> None:
     with pytest.raises(ValueError, match="answer cannot be empty"):
         validator.validate(answer, results)
+
+
+@pytest.mark.parametrize(
+    ("answer", "found"),
+    [
+        ("Both apply [S1, S2].", ["[S1]", "[S2]"]),
+        ("All apply [S3,S1,S2].", ["[S3]", "[S1]", "[S2]"]),
+        ("Spaced [ S1 ,  S2 ].", ["[S1]", "[S2]"]),
+        ("Wrapped [S1,\nS2].", ["[S1]", "[S2]"]),
+        ("Mixed [S2] and [S1, S3].", ["[S2]", "[S1]", "[S3]"]),
+        ("Adjacent [S1][S2, S3].", ["[S1]", "[S2]", "[S3]"]),
+        ("Repeated [S1, S1] and [S2, S1].", ["[S1]", "[S2]"]),
+    ],
+)
+def test_accepts_grouped_citations(
+    validator: CitationValidator,
+    results: list[RerankedResult],
+    answer: str,
+    found: list[str],
+) -> None:
+    validation = validator.validate(answer, results)
+
+    assert validation.is_valid is True
+    assert validation.found_citations == found
+    assert validation.invalid_citations == []
+    assert validation.missing_citations is False
+
+
+@pytest.mark.parametrize(
+    ("answer", "invalid"),
+    [
+        ("Partly known [S1, S999].", ["[S999]"]),
+        ("Unknown first [S0, S1].", ["[S0]"]),
+        ("Nothing known [S8, S9].", ["[S8]", "[S9]"]),
+        ("Repeated [S9, S9] and [S1, S9].", ["[S9]"]),
+        ("Good group [S1, S2], bad single [S7].", ["[S7]"]),
+    ],
+)
+def test_flags_each_unknown_source_in_a_group(
+    validator: CitationValidator,
+    results: list[RerankedResult],
+    answer: str,
+    invalid: list[str],
+) -> None:
+    validation = validator.validate(answer, results)
+
+    assert validation.is_valid is False
+    assert validation.invalid_citations == invalid
+    assert validation.missing_citations is False
+
+
+@pytest.mark.parametrize(
+    "malformed",
+    [
+        "[S1,, S2]",
+        "[S1, ]",
+        "[, S1]",
+        "[S1 S2]",
+        "[S1; S2]",
+        "[S1-S3]",
+        "[S1 and S2]",
+        "[S1, 2]",
+        "[S1, page 4]",
+        "[S1, S2",
+        "[S1",
+    ],
+)
+def test_flags_malformed_citations_even_beside_valid_ones(
+    validator: CitationValidator,
+    results: list[RerankedResult],
+    malformed: str,
+) -> None:
+    beside_valid = validator.validate(f"Income is verified [S3]. Rates vary {malformed}", results)
+
+    assert beside_valid.is_valid is False
+    assert beside_valid.found_citations == ["[S3]"]
+    assert beside_valid.invalid_citations == [malformed]
+
+    alone = validator.validate(f"Rates vary {malformed}", results)
+
+    assert alone.is_valid is False
+    assert alone.missing_citations is True
+
+
+@pytest.mark.parametrize(
+    "text", ["[S3 bucket]", "[1, 2]", "[see appendix, page 2]", "[Section 4]", "[]", "S1, S2"]
+)
+def test_ordinary_text_is_not_treated_as_a_citation(
+    validator: CitationValidator,
+    results: list[RerankedResult],
+    text: str,
+) -> None:
+    validation = validator.validate(f"Income is verified [S1]. See {text}.", results)
+
+    assert validation.is_valid is True
+    assert validation.found_citations == ["[S1]"]

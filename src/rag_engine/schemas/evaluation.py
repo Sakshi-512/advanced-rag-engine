@@ -71,3 +71,32 @@ class RetrievalBenchmarkResult(BaseModel):
     recall_at_k: dict[int, float]
     mean_reciprocal_rank: float = Field(ge=0.0, le=1.0)
     ndcg_at_k: dict[int, float]
+
+
+class AbstentionDataset(BaseModel):
+    """Questions that the indexed documents cannot answer."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str = Field(min_length=1)
+    version: str = Field(min_length=1)
+    description: str = ""
+    # Unrelated to the documents: retrieval should return no evidence at all.
+    off_topic: list[str] = Field(min_length=1)
+    # About the domain but not covered: left to the language model to decline.
+    on_topic_unanswerable: list[str] = Field(default_factory=list)
+
+
+class AbstentionBenchmarkResult(BaseModel):
+    """How well a relevance cutoff separates answerable from unrelated questions."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    min_score: float | None
+    answerable_query_count: int = Field(ge=0)
+    answerable_with_evidence_rate: float = Field(ge=0, le=1)
+    relevant_chunks_kept_rate: float = Field(ge=0, le=1)
+    off_topic_query_count: int = Field(ge=0)
+    off_topic_rejected_rate: float = Field(ge=0, le=1)
+    lowest_relevant_score: float | None
+    highest_off_topic_score: float | None

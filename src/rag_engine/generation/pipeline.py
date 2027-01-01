@@ -1,11 +1,15 @@
 import asyncio
+import logging
+import re
 
-from rag_engine.evaluation.base import GroundingEvaluator
+from rag_engine.evaluation.base import GroundingEvaluationError, GroundingEvaluator
 from rag_engine.generation.citations import CitationValidator
 from rag_engine.generation.prompt import PromptBuilder
-from rag_engine.generation.providers.base import LLMProvider
+from rag_engine.generation.providers.base import LLMProvider, LLMResponseError
 from rag_engine.retrieval.pipeline import RetrievalPipeline
 from rag_engine.schemas.generation import GenerationResult
+
+logger = logging.getLogger(__name__)
 
 
 class GenerationPipeline:
@@ -17,6 +21,9 @@ class GenerationPipeline:
 
     ANSWERABLE_STATUS = "STATUS: ANSWERABLE"
     ABSTAIN_STATUS = "STATUS: ABSTAIN"
+
+    _MARKDOWN_CHARACTERS = re.compile(r"[*_`#>]")
+    _STATUS_PATTERN = re.compile(r"status\s*:\s*(answerable|abstain)\s*[.!]?", re.IGNORECASE)
 
     def __init__(
         self,
@@ -33,21 +40,41 @@ class GenerationPipeline:
         self.grounding_evaluator = grounding_evaluator
 
     @classmethod
+    def _parse_status(cls, line: str) -> str | None:
+        """Return the canonical status when a line contains nothing but a status."""
+        plain_line = cls._MARKDOWN_CHARACTERS.sub("", line).strip()
+        match = cls._STATUS_PATTERN.fullmatch(plain_line)
+
+        if match is None:
+            return None
+
+        return f"STATUS: {match.group(1).upper()}"
+
+    @classmethod
     def _parse_response(cls, response: str) -> tuple[str, bool]:
         """Extract the model's status and answer from its response."""
-        status_line, separator, answer = response.partition("\n")
+        status_line, _, answer = response.strip().partition("\n")
 
-        status = status_line.strip()
+        status = cls._parse_status(status_line)
 
-        if status not in {cls.ANSWERABLE_STATUS, cls.ABSTAIN_STATUS}:
-            raise RuntimeError(f"Claude returned an unrecognized response status: {status!r}")
+        if status is None:
+            raise LLMResponseError(
+                f"Claude returned an unrecognized response status: {status_line.strip()!r}"
+            )
+
+        if any(cls._parse_status(line) not in (None, status) for line in answer.splitlines()):
+            raise LLMResponseError("Claude returned conflicting response statuses.")
 
         answer = answer.strip()
+        abstained = status == cls.ABSTAIN_STATUS
 
-        if not separator or not answer:
-            raise RuntimeError("Claude returned an invalid response format.")
+        if not answer:
+            if not abstained:
+                raise LLMResponseError("Claude returned an invalid response format.")
 
-        return answer, status == cls.ABSTAIN_STATUS
+            answer = cls.ABSTENTION_MESSAGE
+
+        return answer, abstained
 
     async def generate(self, query: str) -> GenerationResult:
         """Generate an answer, validate citations, and evaluate claim grounding."""
@@ -92,11 +119,16 @@ class GenerationPipeline:
         grounding_evaluation = None
 
         if not abstained:
-            grounding_evaluation = await self.grounding_evaluator.evaluate(
-                query=query,
-                answer=answer,
-                results=retrieved_results,
-            )
+            try:
+                grounding_evaluation = await self.grounding_evaluator.evaluate(
+                    query=query,
+                    answer=answer,
+                    results=retrieved_results,
+                )
+            except GroundingEvaluationError:
+                # Keep the answer. Without an evaluation, the result reports its
+                # verification status as UNAVAILABLE and is never marked verified.
+                logger.warning("Grounding evaluation failed; answer is unverified", exc_info=True)
 
         return GenerationResult(
             answer=answer,
